@@ -184,7 +184,7 @@ function demoRows(){
     const start=Date.parse(fv(f,'at')||'')||Date.now();
     const extra=S.ext[key]?Number(S.ext[key].extraDays||0):0;
     const left=start+(DEMO_DAYS+extra)*DAY-Date.now();
-    const c=contactOf(f);return{key,mob,email:fv(f,'email')||'',start,extra,left,id:docId(doc),...c,name:c.name||((S.prof||{})[key]||'')};
+    const c=contactOf(f);return{key,mob,email:fv(f,'email')||'',start,extra,left,id:docId(doc),...c,name:c.name||((S.prof||{})[key]||(S.prof||{})[waNum(key)]||'')};
   });
   rows.sort((a,b)=>b.start-a.start);
   return rows;
