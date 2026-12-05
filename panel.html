@@ -166,18 +166,35 @@ const docId=doc=>doc.name.split('/').pop();
 function setMsg(id,text,ok){const el=$(id);el.textContent=text;el.className='msg '+(ok?'ok':'err')}
 
 /* ---------- DEMOS ---------- */
+const DEMO_LINK='https://boozeup.vanguardlogicdev.com/demo.html';
+/* sign-ups from the demo (no edition, or edition client) and from the paid apps (lite, pro, enterprise, custom) */
+const isDemoLead=doc=>{const e=fv(doc.fields||{},'edition');return !e||e==='client'};
+function contactOf(f){return{name:fv(f,'name')||'',country:fv(f,'country')||'',cc:fv(f,'countryCode')||'',cur:fv(f,'currency')||'',curName:fv(f,'currencyName')||'',biz:fv(f,'business')||'',bt:fv(f,'businessType')||'',edition:fv(f,'edition')||'client'}}
 function demoRows(){
-  const rows=S.leads.map(doc=>{
+  const rows=S.leads.filter(isDemoLead).map(doc=>{
     const f=doc.fields||{};
     const mob=fv(f,'mobile')||'';const key=digits(mob);
     const start=Date.parse(fv(f,'at')||'')||Date.now();
     const extra=S.ext[key]?Number(S.ext[key].extraDays||0):0;
     const left=start+(DEMO_DAYS+extra)*DAY-Date.now();
-    return{key,mob,email:fv(f,'email')||'',start,extra,left,id:docId(doc)};
+    return{key,mob,email:fv(f,'email')||'',start,extra,left,id:docId(doc),...contactOf(f)};
   });
   rows.sort((a,b)=>b.start-a.start);
   return rows;
 }
+function soldRows(){
+  return S.leads.filter(d=>!isDemoLead(d)).map(doc=>{
+    const f=doc.fields||{};const mob=fv(f,'mobile')||'';
+    return{key:digits(mob),mob,email:fv(f,'email')||'',start:Date.parse(fv(f,'at')||'')||Date.now(),id:docId(doc),...contactOf(f)};
+  }).sort((a,b)=>b.start-a.start);
+}
+const waNum=key=>key.startsWith('0')?'94'+key.slice(1):key;
+const detailsHtml=r=>'<b>'+esc(r.name||'Name not given')+'</b>'
+  +'<small>+'+esc(waNum(r.key))+' · '+esc(r.email)+'</small>'
+  +'<small>'+esc(r.country||'Country not given')+' · '+esc(r.biz||'Business not given')+(r.bt?' ('+esc(r.bt)+')':'')+'</small>'
+  +'<small>Currency: '+esc(r.cur||'LKR')+(r.curName?' · '+esc(r.curName):'')+'</small>';
+const contactBtns=(r,demo)=>'<div style="margin-top:6px"><button data-act="wa" data-key="'+esc(r.key)+'" data-name="'+esc(r.name)+'" data-demo="'+(demo?1:0)+'">WhatsApp</button></div>'
+  +'<div style="margin-top:6px"><button data-act="mail" data-email="'+esc(r.email)+'" data-name="'+esc(r.name)+'" data-demo="'+(demo?1:0)+'">Email</button></div>';
 function renderDemos(){
   const rows=demoRows();
   const active=rows.filter(r=>r.left>0).length;
@@ -189,10 +206,11 @@ function renderDemos(){
   $('demoList').innerHTML=rows.map(r=>{
     const days=Math.max(0,Math.ceil(r.left/DAY));
     const status=r.left>0?'<span class="tag on-t">Active · '+days+' day'+(days===1?'':'s')+' left</span>':'<span class="tag off-t">Ended</span>';
-    return '<div class="item"><div><b>'+esc(r.mob)+'</b><small>'+esc(r.email)+'</small><small>Started '+fmt(r.start)+(r.extra?' · +'+r.extra+' extra days':'')+'</small></div>'
+    return '<div class="item"><div>'+detailsHtml(r)+'<small>Started '+fmt(r.start)+(r.extra?' · +'+r.extra+' extra days':'')+'</small></div>'
       +'<div style="text-align:right">'+status+'<div style="margin-top:8px"><button data-ext="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'">+3 days</button></div>'
       +'<div style="margin-top:6px"><button data-act="remove" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.extra?'':' disabled')+'>Remove extra days</button></div>'
-      +'<div style="margin-top:6px"><button data-act="stop" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.left>0?'':' disabled')+'>Stop demo</button></div></div></div>';
+      +'<div style="margin-top:6px"><button data-act="stop" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.left>0?'':' disabled')+'>Stop demo</button></div>'
+      +contactBtns(r,true)+'</div></div>';
   }).join('');
 }
 async function loadDemos(){
@@ -240,13 +258,14 @@ async function stopDemo(key,mob){
 
 /* ---------- CLIENTS ---------- */
 function renderClients(){
-  $('sClients').textContent=S.clients.length;
-  if(!S.clients.length){$('clientList').innerHTML='<p style="color:var(--muted)">No paying clients yet.</p>';return}
-  $('clientList').innerHTML=S.clients.map(c=>{
+  $('sClients').textContent=S.clients.length+soldRows().length;
+  const sold=soldRows().map(r=>'<div class="item"><div>'+detailsHtml(r)+'<small>App: '+esc(r.edition)+' · Signed up '+fmt(r.start)+'</small></div><div style="text-align:right">'+contactBtns(r,false)+'</div></div>').join('');
+  const manual=S.clients.map(c=>{
     const f=c.fields||{};
     return '<div class="item"><div><b>'+esc(fv(f,'name'))+'</b><small>'+esc(fv(f,'mobile'))+' · '+esc(fv(f,'email'))+'</small><small>'+esc(fv(f,'plan'))+'</small></div>'
       +'<div style="text-align:right"><small>Bought '+fmt(Date.parse(fv(f,'bought')))+'</small><small>Renews '+fmt(Date.parse(fv(f,'renew')))+'</small></div></div>';
   }).join('');
+  $('clientList').innerHTML=(sold+manual)||'<p style="color:var(--muted)">No paying clients yet.</p>';
 }
 async function loadClients(){
   try{S.clients=await listAll('clients');renderClients();renderDemos()}
@@ -287,12 +306,25 @@ $('logout').addEventListener('click',()=>logout(false));
 $('reloadDemos').addEventListener('click',loadDemos);
 $('reloadClients').addEventListener('click',loadClients);
 $('saveClient').addEventListener('click',saveClient);
+function contactAct(a){
+  const demo=a.dataset.demo==='1';
+  if(a.dataset.act==='wa'){
+    const msg=demo?'Hello'+(a.dataset.name?' '+a.dataset.name:'')+', here is your BoozeUp demo link:\n'+DEMO_LINK:'';
+    location.href='https://wa.me/'+waNum(a.dataset.key)+(msg?'?text='+encodeURIComponent(msg):'');
+  }
+  if(a.dataset.act==='mail'){
+    const body=a.dataset.demo==='1'?'Hello'+(a.dataset.name?' '+a.dataset.name:'')+', here is your BoozeUp demo link:\n'+DEMO_LINK:'';
+    location.href='mailto:'+a.dataset.email+'?subject='+encodeURIComponent('Your BoozeUp')+(body?'&body='+encodeURIComponent(body):'');
+  }
+}
 $('demoList').addEventListener('click',e=>{
   const b=e.target.closest('[data-ext]');if(b)return extend(b.dataset.ext,b.dataset.mob);
   const a=e.target.closest('[data-act]');if(!a)return;
   if(a.dataset.act==='remove')removeExtra(a.dataset.key,a.dataset.mob);
   if(a.dataset.act==='stop')stopDemo(a.dataset.key,a.dataset.mob);
+  if(a.dataset.act==='wa'||a.dataset.act==='mail')contactAct(a);
 });
+$('clientList').addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(a&&(a.dataset.act==='wa'||a.dataset.act==='mail'))contactAct(a)});
 document.querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===t));
   $('tab-demos').classList.toggle('hide',t.dataset.tab!=='demos');
