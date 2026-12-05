@@ -83,6 +83,7 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
         <h2 style="margin:0">Demo list</h2>
         <button id="reloadDemos">Refresh</button>
       </div>
+      <div id="nameCount" style="font-size:13px;color:#8fa3c7;margin:-2px 0 6px">Saved names loaded: 0</div>
       <hr class="sep">
       <div id="demoList"></div>
       <div id="demoMsg" class="msg"></div>
@@ -226,6 +227,7 @@ async function loadDemos(){
     const [leads,exts,profs]=await Promise.all([listAll('leads'),listAll('demo_ext'),listAll('demo_profile')]);
     S.leads=leads;S.ext={};S.prof={};
     profs.forEach(d=>{S.prof[docId(d)]=fv(d.fields||{},'name')||''});
+    const nc=document.getElementById('nameCount');if(nc)nc.textContent='Saved names loaded: '+Object.keys(S.prof).length;
     exts.forEach(d=>{S.ext[docId(d)]={extraDays:Number((d.fields||{}).extraDays&&d.fields.extraDays.integerValue||0)}});
     renderDemos();setMsg('demoMsg','Updated '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),true);
   }catch(e){if(e.message==='session')return logout(true);setMsg('demoMsg',e.message,false)}
