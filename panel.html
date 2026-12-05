@@ -204,11 +204,16 @@ async function loadDemos(){
 }
 async function extend(key,mob){
   const cur=S.ext[key]?Number(S.ext[key].extraDays||0):0;
-  const next=cur+DEMO_DAYS;
+  const row=demoRows().find(r=>r.key===key);
+  if(!row){setMsg('demoMsg','Demo not found. Refresh the list.',false);return}
+  /* give 3 full days from today (or from the current end if that is later) */
+  const curEnd=row.start+(DEMO_DAYS+cur)*DAY;
+  const newEnd=Math.max(Date.now(),curEnd)+DEMO_DAYS*DAY;
+  const next=Math.max(cur,Math.ceil((newEnd-row.start)/DAY)-DEMO_DAYS);
   try{
     await api('PATCH','demo_ext/'+key,{fields:{mobile:{stringValue:key},extraDays:{integerValue:String(next)},updated:{timestampValue:new Date().toISOString()}}});
     S.ext[key]={extraDays:next};renderDemos();
-    setMsg('demoMsg','Added 3 days for '+mob+'. The app will update the next time the client opens it.',true);
+    setMsg('demoMsg','Added 3 days from today for '+mob+'. The app will update the next time the client opens it.',true);
   }catch(e){if(e.message==='session')return logout(true);setMsg('demoMsg',e.message,false)}
 }
 
