@@ -190,7 +190,9 @@ function renderDemos(){
     const days=Math.max(0,Math.ceil(r.left/DAY));
     const status=r.left>0?'<span class="tag on-t">Active · '+days+' day'+(days===1?'':'s')+' left</span>':'<span class="tag off-t">Ended</span>';
     return '<div class="item"><div><b>'+esc(r.mob)+'</b><small>'+esc(r.email)+'</small><small>Started '+fmt(r.start)+(r.extra?' · +'+r.extra+' extra days':'')+'</small></div>'
-      +'<div style="text-align:right">'+status+'<div style="margin-top:8px"><button data-ext="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'">+3 days</button></div></div></div>';
+      +'<div style="text-align:right">'+status+'<div style="margin-top:8px"><button data-ext="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'">+3 days</button></div>'
+      +'<div style="margin-top:6px"><button data-act="remove" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.extra?'':' disabled')+'>Remove extra days</button></div>'
+      +'<div style="margin-top:6px"><button data-act="stop" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.left>0?'':' disabled')+'>Stop demo</button></div></div></div>';
   }).join('');
 }
 async function loadDemos(){
@@ -215,6 +217,25 @@ async function extend(key,mob){
     S.ext[key]={extraDays:next};renderDemos();
     setMsg('demoMsg','Added 3 days from today for '+mob+'. The app will update the next time the client opens it.',true);
   }catch(e){if(e.message==='session')return logout(true);setMsg('demoMsg',e.message,false)}
+}
+
+async function setExtra(key,mob,n,doneText){
+  try{
+    await api('PATCH','demo_ext/'+key,{fields:{mobile:{stringValue:key},extraDays:{integerValue:String(n)},updated:{timestampValue:new Date().toISOString()}}});
+    S.ext[key]={extraDays:n};renderDemos();setMsg('demoMsg',doneText.replace('{m}',mob)+' The app updates the next time it checks (within a minute while open).',true);
+  }catch(e){if(e.message==='session')return logout(true);setMsg('demoMsg',e.message,false)}
+}
+async function removeExtra(key,mob){
+  if(!confirm('Remove the extra days for '+mob+'? The demo goes back to 3 days from sign-up.'))return;
+  await setExtra(key,mob,0,'Extra days removed for {m}.');
+}
+async function stopDemo(key,mob){
+  const row=demoRows().find(r=>r.key===key);
+  if(!row){setMsg('demoMsg','Demo not found. Refresh the list.',false);return}
+  if(!confirm('Stop the demo for '+mob+' now? The client will see the demo ended.'))return;
+  /* the most whole days that keep the end date in the past */
+  const n=Math.floor((Date.now()-row.start)/DAY)-DEMO_DAYS;
+  await setExtra(key,mob,Math.min(n,Number(S.ext[key]?S.ext[key].extraDays:0)||n),'Demo stopped for {m}.');
 }
 
 /* ---------- CLIENTS ---------- */
@@ -266,7 +287,12 @@ $('logout').addEventListener('click',()=>logout(false));
 $('reloadDemos').addEventListener('click',loadDemos);
 $('reloadClients').addEventListener('click',loadClients);
 $('saveClient').addEventListener('click',saveClient);
-$('demoList').addEventListener('click',e=>{const b=e.target.closest('[data-ext]');if(b)extend(b.dataset.ext,b.dataset.mob)});
+$('demoList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-ext]');if(b)return extend(b.dataset.ext,b.dataset.mob);
+  const a=e.target.closest('[data-act]');if(!a)return;
+  if(a.dataset.act==='remove')removeExtra(a.dataset.key,a.dataset.mob);
+  if(a.dataset.act==='stop')stopDemo(a.dataset.key,a.dataset.mob);
+});
 document.querySelectorAll('[data-tab]').forEach(t=>t.addEventListener('click',()=>{
   document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===t));
   $('tab-demos').classList.toggle('hide',t.dataset.tab!=='demos');
