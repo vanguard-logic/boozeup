@@ -40,7 +40,8 @@ label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:flex-end;justify-content:center;z-index:50}
 .sheet{background:var(--s1);border:1.5px solid var(--line);border-radius:16px 16px 0 0;padding:16px;width:100%;max-width:520px;max-height:90vh;overflow:auto}
 .sheet small{color:var(--muted);display:block}
-.sheet button{width:100%;margin-top:8px}
+.sheet .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.sheet .btns button{width:100%;margin:0;padding:10px 6px;font-size:14px}
 .sheet .closeb{width:auto;margin:0}
 #app{max-width:720px;margin:0 auto}
 .logout{float:right}
@@ -217,11 +218,11 @@ function openDemo(key){
   $('sheetBody').innerHTML='<div style="text-align:right"><button class="closeb" data-close="1">Close</button></div>'
     +'<div style="margin-top:6px">'+detailsHtml(r)+'<small>Started '+fmt(r.start)+(r.extra?' · +'+r.extra+' extra days':'')+'</small></div>'
     +'<small style="margin-top:6px">'+(r.left>0?'Active · '+days+' day'+(days===1?'':'s')+' left':'Ended')+'</small>'
-    +'<button data-ext="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'">+3 days</button>'
+    +'<div class="btns"><button data-ext="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'">+3 days</button>'
     +'<button data-act="remove" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.extra?'':' disabled')+'>Remove extra days</button>'
     +'<button data-act="stop" data-key="'+esc(r.key)+'" data-mob="'+esc(r.mob)+'"'+(r.left>0?'':' disabled')+'>Stop demo</button>'
     +'<button data-act="wa" data-key="'+esc(r.key)+'" data-name="'+esc(r.name)+'" data-demo="1">WhatsApp</button>'
-    +'<button data-act="mail" data-email="'+esc(r.email)+'" data-name="'+esc(r.name)+'" data-demo="1">Email</button>';
+    +'<button data-act="mail" data-email="'+esc(r.email)+'" data-name="'+esc(r.name)+'" data-demo="1">Email</button></div>';
   $('sheet').classList.remove('hide');
 }
 function renderDemos(){
