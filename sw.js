@@ -1,6 +1,6 @@
 /* BoozeUp: keeps the last page on this phone, so BoozeUp also opens without internet.
    With internet the newest page is always used. The Control Panel is never kept. (c) 2026 Vanguard Logic Development */
-const C='boozeup-page-1',F='boozeup-font-1',PAGES=['index.html','demo.html','lite.html','pro.html','enterprise.html','custom.html'],WAIT=6000;
+const C='boozeup-page-2',F='boozeup-font-1',PAGES=['index.html','demo.html','lite.html','pro.html','enterprise.html'],WAIT=6000;
 const name=u=>{const n=u.pathname.split('/').pop();return n===''?'index.html':n.includes('.')?n:n+'.html'};
 const key=n=>new Request(new URL(n,self.registration.scope).href);
 self.addEventListener('install',e=>self.skipWaiting());
